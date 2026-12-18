@@ -1,0 +1,37 @@
+{
+  "title": "Polynomial-Time 0.1938-Approximate Nash Equilibria in Bimatrix Games",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "version": "1.0.0",
+  "publication_date": "2026-12-18",
+  "creators": [
+    {
+      "name": "Wu, Peiwei",
+      "orcid": "0009-0008-3096-1669",
+      "affiliations": []
+    },
+    {
+      "name": "Peng, Qian",
+      "orcid": "0009-0009-2486-2485",
+      "affiliations": []
+    }
+  ],
+  "affiliations": [],
+  "description": "For every explicitly represented nonempty rectangular bimatrix game with rational payoffs in [0,1], a deterministic algorithm computes independent rational strategies with each player's expected unilateral gain at most 969/5000 = 0.1938. The running time is polynomial in the binary input length for this fixed accuracy. A dual witness from each transposed pure-column test constrains both individual responses and their aggregate at a best-reply column. Pricing the aggregate before eliminating the column and splitting the fast scales into two quarters reduces the proof to a bound on three scalar means. Exact rational calculations cover 1,387 dual intervals and 2,941 boxes. A six-by-five example separates termination of the full algorithm from convergence of its sparse predictor.",
+  "keywords": [
+    "bimatrix games",
+    "approximate Nash equilibrium",
+    "additive regret",
+    "linear programming duality",
+    "rational certificates"
+  ],
+  "access_right": "open",
+  "license": "MIT",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/zxcipo753/bimatrix-epsilon-nash-01938",
+      "scheme": "url",
+      "relation": "isSupplementedBy"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+cff-version: 1.2.0
+message: "Please cite the manuscript when using the algorithm or rational certificate."
+title: "Polynomial-Time 0.1938-Approximate Nash Equilibria in Bimatrix Games"
+type: software
+authors:
+  - given-names: Peiwei
+    family-names: Wu
+    orcid: "https://orcid.org/0009-0008-3096-1669"
+  - given-names: Qian
+    family-names: Peng
+    orcid: "https://orcid.org/0009-0009-2486-2485"
+    email: qianpeng@student.unimelb.edu.au
+contact:
+  - given-names: Qian
+    family-names: Peng
+    email: qianpeng@student.unimelb.edu.au
+version: "1.0.0"
+date-released: "2026-12-18"
+license: MIT
+abstract: >-
+  A deterministic polynomial-time algorithm computes independent rational
+  strategies of additive regret at most 969/5000 for both players in an
+  explicitly represented rational bimatrix game with payoffs in [0,1].
+  The finite certificate checks a dual price on 1,387 slope intervals and
+  a three-variable upper bound on 2,941 rational boxes.
+keywords:
+  - bimatrix games
+  - approximate Nash equilibrium
+  - linear programming duality
+  - rational certificates
+preferred-citation:
+  type: unpublished
+  title: "Polynomial-Time 0.1938-Approximate Nash Equilibria in Bimatrix Games"
+  authors:
+    - given-names: Peiwei
+      family-names: Wu
+      orcid: "https://orcid.org/0009-0008-3096-1669"
+    - given-names: Qian
+      family-names: Peng
+      orcid: "https://orcid.org/0009-0009-2486-2485"
+      email: qianpeng@student.unimelb.edu.au
+  year: 2026
+  month: 12
+  date-released: "2026-12-18"

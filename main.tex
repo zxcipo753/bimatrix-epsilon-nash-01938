@@ -1,0 +1,1337 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,top=1.02in,bottom=1.02in,headheight=15pt,headsep=17pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,enumitem,fancyhdr,xcolor}
+\usepackage{hyperref}
+\definecolor{ink}{RGB}{22,63,91}
+\hypersetup{colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink,
+  pdftitle={Polynomial-Time 0.1938-Approximate Nash Equilibria in Bimatrix Games},
+  pdfauthor={Peiwei Wu and Qian Peng},
+  pdfsubject={Additive Nash equilibrium in normalized rational bimatrix games}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{ink}Peiwei Wu and Qian Peng}
+\fancyhead[R]{\small\color{ink}Approximate Nash equilibria in bimatrix games}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlist{topsep=5pt,itemsep=3pt,parsep=0pt,leftmargin=*}
+\setlength{\emergencystretch}{1.8em}
+\setlength{\parskip}{1.5pt}
+\clubpenalty=10000
+\widowpenalty=10000
+\raggedbottom
+\allowdisplaybreaks[2]
+\numberwithin{equation}{section}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\pos}[1]{[#1]_{+}}
+\newcommand{\cG}{\mathcal G}
+\newcommand{\cH}{\mathcal H}
+\newcommand{\cB}{\mathcal B}
+\newcommand{\cT}{\mathcal T}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{\texttt{#1}}}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\zen}[1]{\doi{10.5281/zenodo.#1}}
+
+\title{\bfseries Polynomial-Time 0.1938-Approximate\\Nash Equilibria in Bimatrix Games}
+\author{Peiwei Wu \and Qian Peng\thanks{Corresponding author. \href{mailto:qianpeng@student.unimelb.edu.au}{qianpeng@student.unimelb.edu.au}.}}
+\date{December 18, 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+We give a deterministic polynomial-time algorithm for additive
+$969/5000$-approximate Nash equilibrium in arbitrary normalized rational
+bimatrix games. The guarantee is exact: there is no additional tolerance.
+We test a linear program with the players interchanged at each pure column.
+If every test fails, one dual slope per column constrains both individual
+responses and their aggregate whenever that column is a best reply. We
+price the aggregate before eliminating the column from a weighted sum of
+deviation inequalities. Splitting the fast scales into two intervals then
+reduces the analysis to three scalar means. A rational certificate covers
+1,387 slope intervals and 2,941 boxes. The time bound is for fixed accuracy;
+an explicit six-by-five game shows why a sparse implementation need not
+terminate quickly.
+\end{abstract}
+
+\section{Result and approach}
+
+Let $R,C$ be the payoff matrices of the row and column players. Write
+$p$ for a row distribution and $b$ for a column distribution, multiplied
+on the left and right, respectively. The players sample independently.
+With $R_j,C_j$ denoting columns, put
+\[
+ N(b)=\max_i(Rb)_i,\qquad M(p)=\max_j pC_j,\qquad
+ \mathcal R(p,b)=\max\{N(b)-pRb,\ M(p)-pCb\}.
+\]
+Linearity makes $\mathcal R$ the largest expected gain from a unilateral
+deviation, including mixed deviations.
+
+\begin{theorem}\label{thm:main}
+For every explicitly listed pair of nonempty $n_R\times n_C$ rational
+matrices $R,C$ with entries in $[0,1]$, a deterministic algorithm returns
+rational distributions $p,b$ satisfying
+\[
+                  \mathcal R(p,b)\le \eps=\frac{969}{5000}=0.1938.
+\]
+The running time is polynomial in the binary encoding length of the game.
+Each player's probabilities have denominators dividing $10^8$ times that
+player's number of actions.
+\end{theorem}
+
+This is an expected-regret guarantee, not a well-supported one. For
+example, against a single column with row payoffs $0,1/3$, the uniform
+row mixture loses $1/6$ in expectation but puts mass on an action losing
+$1/3$. The theorem fixes $\eps$; it gives neither an approximation scheme
+nor a practical worst-case running time.
+
+\paragraph{Why a transposed test helps.}
+Suppose that a row mixture is a weighted average of past responses and
+that column $j$ is a best reply to this mixture. A failed test at the
+pure column $j$ bounds the payoff pair of each past response. But it also
+bounds the row payoff of the \emph{average}: the column player has no
+profitable deviation there. Optimizing separately at every lag loses
+this second fact. We first subtract a common price from all the row
+coefficients and pay for it with the bound on the average. Only then do
+we maximize over payoff pairs. This order permits a sharper bound even
+when the identity of the best reply changes at every step.
+
+\paragraph{Outline.}
+Sections~\ref{sec:screen}--\ref{sec:trace} reduce termination to excluding
+a finite sequence of separating inequalities. Section~\ref{sec:price}
+derives the price. Sections~\ref{sec:windows} and~\ref{sec:scalar} convert
+the inequalities into incompatible bounds on one expectation, using the
+finite calculation of Section~\ref{sec:cover}. Section~\ref{sec:bits}
+completes the complexity proof. The sparse shortcut in
+Section~\ref{sec:sparse} is optional. Section~\ref{sec:limit} explains a
+limitation of the analysis.
+
+\subsection{Comparison with prior work}
+
+\paragraph{Descent and mixing.}
+Tsaknakis and Spirakis~\cite{ts} combined descent with postprocessing.
+Their bound is conventionally written $0.3393$; the limiting constant is
+about $0.339321$, with an additional precision term. The tight examples of
+Chen et al.~\cite{tight} concern that method, not all algorithms.
+Deligkas, Fasoulakis and Markakis~\cite{dfm} obtained $1/3+\tau$ for
+any $\tau>0$ (preprint in 2022, journal publication in 2023). Their
+$1/2+\tau$ well-supported result~\cite{wsne} addresses a different
+criterion. Deligkas, Fearnley, Hollender and Melissourgos~\cite{dfhm}
+proved hardness thresholds for two-action \emph{graphical} games, where
+the number of players can grow. These are not bimatrix thresholds.
+
+The October 2026 preprint of Li and Li~\cite{li} reports about
+$0.30954+\tau$ by enlarging the set of mixed candidates. In October and
+November, Gondauri~\cite{gthird,g309,g299,g298} reported, successively,
+a strict improvement on $1/3$, $0.30919+\tau$, $0.29995$, and a bound
+below $0.2985$. The two $0.28$ results in~\cite{g298} restrict one
+dimension or allow quasipolynomial time.
+
+\paragraph{Multiscale methods.}
+The November 25 Cogentic manuscript~\cite{cogentic} reports an exact
+$1/5$ guarantee. We use its security test, kite repair, multiscale
+strategy and division into fast and slow scales. The increasing density
+on our slow scales is inherited as well. We use finite windows and
+nested block averages rather than exponential filters. Eriksson's
+verification work~\cite{eriksson} concerns the $1/5$ result.
+Gondauri's November 28 preprint~\cite{g198} reports $124/625=0.1984$ for
+general games, using a joint tail-variance bound, a three-variable
+envelope and rational Bernstein and interval calculations. This is the
+smallest general-game bound among the public reports compared here.
+Theorem~\ref{thm:main} reduces it by $23/5000$. The obstruction at $0.198$
+in~\cite{g198} concerns its envelope. The $1/8$ and $1/6$ guarantees
+in~\cite{g125,g166} impose structural hypotheses.
+
+Our earlier unpublished analysis at $0.1983$ already used discrete
+windows, nested projections and a price on the slow mean. The changes
+here are the shared transposed constraint, its elimination by a price
+while the active column is still known, and two separately weighted
+quarters of fast scales. The three scalar arguments are the means on
+these quarters and a weighted mean over the entire tail. All reductions
+are proved here. The cited manuscript bounds are comparisons, not
+assumptions about the correctness of external certificates or claims of
+worldwide priority.
+
+\paragraph{What lower bounds address.}
+Exact bimatrix Nash equilibrium is PPAD-complete~\cite{cdt}.
+Rubinstein~\cite{rubinstein} gives a conditional quasipolynomial lower
+bound at some sufficiently small constant under the exponential-time
+hypothesis for PPAD. Neither result gives a threshold at $0.1938$.
+Polynomial-time evaluation of a convergent update~\cite{qwang} does not
+itself bound the number of updates needed. The unique-equilibrium
+problem~\cite{ggh} is also distinct. The symmetric-game algorithm
+of Soleymani, Jaillet and Farina~\cite{sjf} and the repair-LP analysis
+of Wang~\cite{ywang} concern a more restricted setting.
+
+In December, Kadlec~\cite{kadlec} reported barriers near $0.208145$
+and $0.196275$ for fixed and adaptive filters in a constant-slope,
+single-filter Volterra relaxation. Adding another weight alone would not
+explain crossing the latter number. Our price uses a constraint coupling
+all lags at an active column, changing the feasible relaxation before
+any averaging of slopes. A lower bound for that single-filter problem is
+not a lower bound for the algorithm here.
+
+\section{Repair and separation}\label{sec:screen}
+
+Throughout, write $\pos{z}=\max\{z,0\}$ and use the constants
+\begin{equation}\label{eq:rates}
+ \Delta=10^{-6},\quad r=\eps-\Delta,\quad r_+=r+\Delta/2,
+ \quad q=\frac r{1-r},\quad L=1/q<5,\quad \eta=10^{-8}.
+\end{equation}
+For regrets $P_R=N(b)-pRb$ and $P_C=M(p)-pCb$, define the kite value
+\[
+ K_e(p,b)=(1-e)\max\{P_R,P_C\}+e\min\{P_R,P_C\},\qquad 0<e<1/2.
+\]
+
+\begin{lemma}[Kite repair]\label{lem:kite}
+If $K_e(p,b)\le e$, changing at most one strategy gives regret at most
+$e$ for both players.
+\end{lemma}
+\begin{proof}
+Both regrets cannot exceed $e$ strictly. If $P_R>e$, retain weight
+$e/P_R$ on $p$ and put the rest on a best response to $b$. The new row
+regret is $e$. Column regret is convex in $p$ and bounded by one, so it is
+at most $(e/P_R)P_C+1-e/P_R\le e$, where the last inequality is precisely
+$(1-e)P_R+eP_C\le e$. Interchange players if $P_C>e$.
+\end{proof}
+
+\paragraph{Matrix games and orientation.}
+For a matrix $D$ with entries in $[-1,1]$, the oracle returns rational
+distributions $\pi,\nu$ satisfying
+\begin{equation}\label{eq:oracle}
+ \ell=\min_j(\pi D)_j,\qquad v=\max_i(D\nu)_i,\qquad v-\ell\le\Delta/8.
+\end{equation}
+Section~\ref{sec:bits} gives an implementation. Call the oracle on $R$
+and $C^\top$. If both upper values are at most $r_+$, use the minimizer
+of $C^\top$ for the row player and that of $R$ for the column player.
+Nonnegative payoffs imply the required regret bound. Otherwise orient
+the players so that the larger upper value belongs to $R$, keeping the
+original order in a tie. Its maximizing distribution secures more than
+$r+3\Delta/8$ in every column. After rounding it as follows, the anchor
+$p_0$ therefore satisfies $p_0R_j\ge r$ for all $j$.
+
+\paragraph{Rounding and returns.}
+For $d_0$ actions take denominator $10^8d_0$, floor all scaled masses
+and assign the missing units to distinct largest remainders, breaking
+ties by index. Each coordinate changes by at most one unit. Thus total
+variation, half the $\ell_1$ distance, is at most $\eta$. This changes
+any expectation of a $[0,1]$-valued function by at most $\eta$. Round the
+anchor, primary queries, stored responses and both output distributions;
+do not round the optional mixed probes. Undo any orientation change on
+return. A best-response value changes by at most $\eta$ and a profile
+payoff by at most $2\eta$, so the final bound is
+\begin{equation}\label{eq:return}
+             r_+ + 3\eta=0.19379953<\eps.
+\end{equation}
+The implementation recomputes both regrets exactly on the input game.
+
+\subsection{A test at a fixed row distribution}
+
+Given $p$, use the matrix game with rows $(i,\theta)$ for
+$\theta\in\{r,1-r\}$ and columns $j$, with entries
+\[
+ D_{i\theta,j}=(1-\theta)(R_{ij}-pR_j)+\theta(M(p)-pC_j).
+\]
+These entries lie in $[-1,1]$. Maximizing first over $i$ and then over
+$\theta$ gives $v=K_r(p,\nu)$. If $v\le r_+$, then $K_{r_+}\le K_r$
+and Lemma~\ref{lem:kite} applies at $r_+$. On failure, $\ell>r+3\Delta/8$.
+Define $w_i=\sum_\theta(1-\theta)\pi_{i\theta}$, $W_0=\sum_i w_i$,
+$u=w/W_0$, and $a=1/W_0-1$. Since $W_0\in[r,1-r]$, we have
+$a\in[q,L]$. For any $j_*\in\arg\max_j pC_j$, expansion of $\pi D$ gives
+\begin{equation}\label{eq:dual}
+    \frac{uR_j-pR_j+a(pC_{j_*}-pC_j)}{1+a}\ge\ell
+                  \qquad\text{for every }j.
+\end{equation}
+
+\subsection{The transposed test}
+
+Interchange the players and test each fixed pure column $e_j$ in turn.
+Any success returns a pair. Otherwise, for each $j$, the transposed
+form of~\eqref{eq:dual} provides one slope $z_j\in[q,L]$ and one column
+distribution $v_j$ such that for \emph{every} row distribution $u$,
+\[
+         uCv_j-uC_j+z_j\bigl(N(e_j)-uR_j\bigr)>r(1+z_j).
+\]
+This holds for mixtures because it holds for every pure row. Write
+$z=z_j$, $\alpha=r(1+1/z)$, $\beta=r(1+z)$, so $\alpha,\beta\in[q,1]$
+and $z\alpha=\beta$. We will use both consequences
+\begin{align}
+ Y+zX&\le(1-r)(1+z),\qquad X=uR_j,\quad Y=uC_j,\label{eq:cut}\\
+ pR_j&\le1-\alpha\qquad\text{if }j\in\arg\max_{j'}pC_{j'}.\label{eq:active}
+\end{align}
+For~\eqref{eq:cut} bound $uCv_j$ and $N(e_j)$ by one. For
+\eqref{eq:active} substitute $u=p$ and use $pCv_j\le pC_j$. Crucially,
+the same $z_j$ works in both inequalities, at all times, including ties.
+The tests can be deferred until the first primary failure that does not
+already yield a return through a probe.
+
+\section{The reference trace}\label{sec:trace}
+
+Define the response mass $m$, anchor mass $\gamma$ and scales by
+\begin{equation}\label{eq:scales}
+\begin{aligned}
+ m&=3709/5000, &\gamma&=1-m, &d&=r(1+\gamma),\\
+ K&=3709(10^{10})^2, &h&=m/K, &B&=2^{44},\quad n_i=B^i,\quad T=n_{K+1}.
+\end{aligned}
+\end{equation}
+At time $s=0,\ldots,T-1$ the ideal query is
+\begin{equation}\label{eq:trace}
+ p(s)=\gamma p_0+h\sum_{i=1}^K\frac1{n_i}\sum_{l=1}^{n_i}u(s-l),
+ \qquad u(t)=p_0\quad(t<0).
+\end{equation}
+The weights sum to one. A \emph{failure trace} consists of distributions
+$u(s)$ and slopes $a(s)\in[q,L]$ such that for every $s,j$,
+\begin{equation}\label{eq:fail}
+ u(s)R_j-p(s)R_j+a(s)\bigl(M(p(s))-p(s)C_j\bigr)>r(1+a(s)).
+\end{equation}
+
+\begin{proposition}\label{prop:trace}
+If the anchor secures $r$ and the transposed tests all fail, there is no
+failure trace of length $T$.
+\end{proposition}
+
+We prove this proposition in Sections~\ref{sec:price}--\ref{sec:cover}.
+First we explain why it suffices, including the effects of rounding.
+
+\paragraph{Transfer of a witness.}
+Given a prediction $\widehat p$, query its rounded distribution and fix
+the maximizing column $j_*$ at that rounded point. Keep this column in
+\eqref{eq:dual} when replacing the query by $\widehat p$ and the response
+by its rounded value. In the normalized expression the row difference
+changes by at most $2\eta$ and the column difference by at most $2\eta$,
+with respective weights $1/(1+a)$ and $a/(1+a)$. Even charging $3\eta$
+leaves the lower bound strictly above $r+\Delta/4$. Moving the prediction
+by total variation $\zeta$ costs at most $2\zeta$. Replacing the frozen
+column by a true maximizer can only increase the expression. Thus any
+prediction error with $2\zeta<\Delta/4$ preserves~\eqref{eq:fail}.
+
+\paragraph{Direct algorithm.}
+After the security and transposed tests, initialize the history to be
+empty. Repeat the following steps for $s=0,\ldots,T-1$:
+\begin{enumerate}
+\item Form the prediction in~\eqref{eq:trace} using the exact averages
+of all windows with $n_i\le s$. Use $p_0$ for the whole of each longer
+window. Round the prediction and run the fixed-row test.
+\item On success repair and return as in Section~\ref{sec:screen}.
+Otherwise append the rounded dual response to the history and update
+the cumulative sum. The slope is used only for the proof.
+\end{enumerate}
+The total displaced mass is at most $h\sum_{B^i>s}s/B^i<2h$: the first
+unsummed fraction is below one and the remaining fractions decrease
+geometrically. This includes $s=0$ and the empty sum. As $4h<\Delta/4$,
+every failure satisfies~\eqref{eq:fail}. Proposition~\ref{prop:trace}
+forces a return. No convergence property of the sequence is needed.
+
+\section{A common price for the active column}\label{sec:price}
+
+Assume from now on that a complete failure trace exists. In the proof
+only, make its $T$ times cyclic, with uniform probability measure. Let
+$\mathsf P_i$ average the preceding $n_i$ times, excluding the present,
+and let $\mathsf P_i^*$ average the following $n_i$ times. These operators
+are adjoints. Let $Q_i$ average on the aligned blocks of length $n_i$
+starting at zero. Thus $Q_0$ is the identity, $Q_{K+1}$ is global
+expectation, and $Q_iQ_k=Q_{\max(i,k)}$. Write $c_i=Q_i a$.
+
+\subsection{Scale coordinates}
+
+Use a second coordinate $t\in(0,m]$ for scale, not time. Put $c(t)=c_i$
+on $I_i=((i-1)h,ih]$, suppressing time arguments when convenient. The
+two fast intervals, called heads, are $(0,1/4]$ and $(1/4,1/2]$; the
+tail is $(1/2,m]$. All boundaries are cell ends. Define
+\begin{gather*}
+ w(t)=\frac{1}{4(1-t)^2},\qquad S=\int_{1/2}^m w=\frac{1}{4\gamma}-\frac12,\\
+ x_1=4\int_0^{1/4}c,\qquad x_2=4\int_{1/4}^{1/2}c,\qquad
+ x=\frac{x_1+x_2}{2},\qquad y=S^{-1}\int_{1/2}^m wc .
+\end{gather*}
+All four means lie in $[q,L]$. Choose the first band containing $y$ in
+Table~\ref{tab:bands}. It supplies two head weights $F_1,F_2$, an
+effective cap $\kappa$, an affine price $\psi(y)$ and a coefficient
+$\rho(y)$. At shared boundaries the certificate checks both closed
+bands with their own data. The multiplier introduced below is distinct
+from the price $\psi$ on the tail mean.
+
+Let $g$ equal $F_1,F_2,w$ on the three intervals, respectively, and let
+$g_i$ be its average on $I_i$. We have $0<g\le4$ and $|w'|\le32$ on
+the tail. Every $g_i$ is constant on aligned $(i+1)$-blocks: the head
+weights depend only on the slower tail and the tail weights are fixed.
+Set
+\begin{gather*}
+ U(t)=\int_0^t c,\qquad V(t)=\int_t^m gc,\qquad W(t)=V(t)-g(t)U(t),\\
+ A(t)=(1-t)g(t)-\int_0^t g,\qquad P(t)=\pos{A(t)}.
+\end{gather*}
+On each head, with local coordinate $l\in[0,1/4]$, $A=A_0-2Fl$, where
+\begin{equation}\label{eq:gates}
+ (F,A_0)=(F_1,F_1)\quad\text{or}\quad
+          \left(F_2,\frac{3F_2-F_1}{4}\right).
+\end{equation}
+The identity $(1-t)w(t)-\int_{1/2}^t w=1/2$ gives on the tail
+\begin{equation}\label{eq:floor}
+       P(t)=\delta(y)=\pos{\tfrac12-(F_1+F_2)/4}.
+\end{equation}
+This quantity can be positive and need not be constant on blocks slower
+than the current tail cell.
+
+\subsection{Two constraints with the same slope}
+
+For a fixed band, write $\sigma=q/\kappa$. For $P\ge0$ and $W\in\R$ set
+\[
+ H_\kappa(P,W)=P+(1-\kappa)\pos{W}+\kappa\pos{W-\sigma P}.
+\]
+This is the support function of the convex hull of the two rectangles
+from the origin to $(1,1-\kappa)$ and $(1-q,1)$. For slope $z\in[q,L]$
+let $\mathcal D_z$ be the part of $[0,1]^2$ satisfying~\eqref{eq:cut}.
+
+\begin{lemma}[Pricing]\label{lem:price}
+For every band and $z\in[q,L]$ there exist $\lambda\in[0,3]$ and a
+function $f$ such that, simultaneously for all $P\ge0$ and $W\in\R$,
+\begin{align}
+ \max_{(X,Y)\in\mathcal D_z}\{(P-\lambda)X+WY\}
+     &\le H_\kappa(P,W)+f(P),\label{eq:support}\\
+ \lambda(1-\alpha-\gamma r)+\int_0^m f(P(t))\,dt&\le0.\label{eq:bill}
+\end{align}
+The second line uses the scale profile of that band.
+\end{lemma}
+\begin{proof}
+The upper cut vertices are $(1,1-\beta)$ and $(1-\alpha,1)$. If
+$\beta\ge\kappa$, both are dominated by the rectangle corners because
+$\alpha\ge q$. Take $\lambda=0$ and $f=0$.
+
+Otherwise fix $\lambda\ge0$ and subtract $H_\kappa$ from the left side
+of~\eqref{eq:support}. For $W\le0$ the first support is
+$\pos{P-\lambda}$ and the difference is constant. On $[0,\sigma P]$
+the difference is convex because $H_\kappa$ is affine there. Its value
+at $\sigma P$ is at least that at zero: use $(1,1-\beta)$ when
+$P\ge\lambda$ and $(0,1)$ otherwise. Above $\sigma P$ the difference
+cannot increase since $Y\le1$. Evaluating the three candidates at
+$W=\sigma P$ therefore gives the valid choice
+\begin{equation}\label{eq:fprice}
+ f(P)=-(1-q)P+\max\{0,\ (1-\alpha)(P-\lambda),\ (1-\sigma\beta)P-\lambda\}.
+\end{equation}
+
+It remains to prove~\eqref{eq:bill} on $[q,\kappa/r-1]$.
+For a closed subinterval $[l,u]$ replace $\alpha,\beta$ by the lower
+bounds $a_0=r(1+1/u)$, $b_0=r(1+l)$, respectively. This can only
+increase the left side: when $P<\lambda$ the middle term of the maximum
+cannot beat zero. Define
+\[
+ D_0=a_0-\sigma b_0,\qquad \tau_0=a_0/D_0,\qquad
+ I(v)=\int_0^m\pos{P(t)-v}\,dt .
+\]
+We check $D_0>0$ on every interval used. The relaxed maximum in
+\eqref{eq:fprice} is $(1-a_0)\pos{P-\lambda}+D_0\pos{P-\tau_0\lambda}$:
+the two switches occur at $\lambda$ and $\tau_0\lambda$. The relaxed
+left side of~\eqref{eq:bill} is consequently
+\begin{equation}\label{eq:quadratic}
+ -(1-q)I(0)+(1-a_0)I(\lambda)+D_0I(\tau_0\lambda)
+                     +(1-a_0-\gamma r)\lambda .
+\end{equation}
+For $v\ge0$, a head contributes
+$(\pos{A_0-v}^2-\pos{A_0-F/2-v}^2)/(4F)$ to $I(v)$ and the tail
+contributes $(m-1/2)\pos{\delta-v}$.
+
+The routine \texttt{minimax} splits $[0,3]$ at every positive hinge
+height in the domain, both unscaled and divided by $\tau_0$. On each
+piece it evaluates the rational quadratic at the endpoints and at its
+stationary point if the quadratic coefficient is positive and the point
+is interior. It checks the selected value directly by~\eqref{eq:quadratic}.
+If the minimum is positive, \texttt{cap\_cover} bisects $[l,u]$ and
+requires both closed children to pass. The calculation in
+Section~\ref{sec:cover} gives a nonpositive value on every final interval.
+Thus one multiplier suffices throughout each interval, not just at a
+sampled slope.
+\end{proof}
+
+\section{From a trace to a weighted inequality}\label{sec:windows}
+
+\begin{lemma}[Aligned projections]\label{lem:proj}
+For either $\mathsf P_i^\pm=\mathsf P_i$ or $\mathsf P_i^\pm=\mathsf P_i^*$,
+\begin{equation}\label{eq:proj}
+ \frac1K\sum_{i=1}^K\|\mathsf P_i^\pm a-c_i\|_1
+    \le D=\frac{15}{B}+\frac{10}{10^{10}}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Only two partial $(i-1)$-blocks can contribute to the average of
+$a-c_{i-1}$, costing at most $10/B$. Shifting $c_{i+1}$ by at most
+$n_i$ costs at most $5/B$ in mean absolute value: a uniform time crosses
+an $(i+1)$-block boundary with probability at most $1/B$. This holds
+also across the cyclic boundary. Inserting $c_{i-1}$ and $c_{i+1}$,
+using contraction and the triangle inequality, leaves at most
+\[
+       2\|c_{i-1}-c_i\|_2+2\|c_i-c_{i+1}\|_2.
+\]
+The squared norms of the successive differences telescope by orthogonal
+projection to $\operatorname{Var}(a)\le25/4$, by centering at $5/2$.
+Cauchy--Schwarz bounds the average of the displayed terms by
+$10/\sqrt K\le10/10^{10}$.
+\end{proof}
+
+Define the cyclic query $\widetilde p=\gamma p_0+h\sum_i\mathsf P_i u$.
+At time $s$ select a column $j_s$ maximizing $\widetilde p(s)C_j$.
+Let $X_j(s)=u(s)R_j$, $Y_j(s)=u(s)C_j$, $b_j=\gamma p_0C_j$ and
+$M_s=M(\widetilde p(s))$. Write, as functions of cyclic time,
+\[
+ Z_j=X_j-h\sum_i\mathsf P_i X_j
+      +a\Bigl(M_s-b_j-h\sum_i\mathsf P_iY_j\Bigr)-d-ra .
+\]
+For $s\ge n_K$ the query equals~\eqref{eq:trace}; replacing $p_0R_j$
+by its lower bound $r$ in the subtracted term gives $Z_j>0$ by
+\eqref{eq:fail}. Otherwise $Z_j\ge-m-d-rL>-3$. Hold $j_s$ fixed
+\emph{inside} each average and form
+\begin{equation}\label{eq:star}
+ I_*=\E_s\,a(s)h\sum_k g_k(s)(\mathsf P_k Z_{j_s})(s)\ge-60/B .
+\end{equation}
+Indeed each shifted uniform time is in the exceptional prefix with
+probability $n_K/T=1/B$, and the bound there holds for every column.
+
+\begin{lemma}[Weighted separation]\label{lem:weighted}
+For the scale profiles defined in Section~\ref{sec:price}, set
+\begin{equation}\label{eq:G}
+\begin{aligned}
+ \cG={}&\int_0^{1/2} c H_\kappa(P,W)\,dt
+         +\int_{1/2}^m c\pos{W}\,dt+(m-1/2)a\delta(y)\\
+       &-\int_0^m (dgc+rgc^2)\,dt .
+\end{aligned}
+\end{equation}
+Then $\E\cG\ge-(200D+2000/B+3000h)$.
+\end{lemma}
+\begin{proof}
+We bound $I_*$ from above. All charges below are upper errors including
+the outside weights. We use $Kh=m<1$, $Kh^2\le h$, $a,c_i\le5$ and
+$g_i\le4$. In particular $h\sum_i\|\mathsf P_i^\pm a-c_i\|_1\le D$.
+
+\paragraph{Costs and the positive column term.}
+Since $g_k$ is constant on $k$-blocks, the term $-d$ gives exactly
+$-d\E\int gc$. In the terms from $-ra$ and $-ab_{j_s}$, replace
+$\mathsf P_k a$ by $c_k$, at cost at most $20D$ each. For the first,
+$\E ag_kc_k=\E g_kc_k^2$. The contribution from $aM_s$ is, by adjointness,
+\[
+                 \E\,a M_s h\sum_k\mathsf P_k^*(ag_k).
+\]
+Moving $g_k$ outside costs at most $100/B$ by the block-boundary
+estimate. Replacing $\mathsf P_k^*a$ by $c_k$ costs $20D$. Now expand
+$M_s=b_{j_s}+h\sum_i\mathsf P_iY_{j_s}(s)$ at the current maximizing
+column. The $b_{j_s}$ terms cancel. The remaining positive sum is
+\begin{equation}\label{eq:positive}
+       \E_s\,a(s)h^2\sum_{k,i}g_k(s)c_k(s)(\mathsf P_iY_{j_s})(s).
+\end{equation}
+
+\paragraph{Row terms.}
+If $i\ne k$ and $0\le f\le1$, shifting the longer window by at most
+the shorter length gives
+$|\mathsf P_i\mathsf P_k f-\mathsf P_{\max(i,k)}f|\le1/B$.
+The total charge is $20/B$. Drop the nonpositive diagonal for an upper
+bound only; no small absolute error is asserted for it. Collecting both
+orders of the remaining indices gives coefficient
+\[
+          g_i\bigl(1-(i-1)h\bigr)-h\sum_{k<i}g_k
+\]
+on $a(s)h(\mathsf P_i X_{j_s})(s)$. For $t\in I_i$ this coefficient
+is at most $P(t)+40h$: replacing the cell average by $g(t)$ costs at
+most $32h$ and two cell fragments cost at most $4h$ each. Charge $200h$.
+
+\paragraph{Column terms with different window lengths.}
+The negative terms contain $\mathsf P_k(a\mathsf P_iY_{j_s})$. When
+$k<i$, take $\mathsf P_iY_{j_s}$ outside at cost $5/B$ before weighting
+and replace $\mathsf P_k a$ by $c_k$. These terms cancel the corresponding
+terms of~\eqref{eq:positive} at total cost $100/B+20D$. Drop the negative
+diagonal one-sidedly and charge $100h$ for the positive diagonal.
+
+For $k>i$ use, uniformly over $0\le f\le1$,
+\[
+    |\mathsf P_k(a\mathsf P_i f)-\mathsf P_k(f\mathsf P_i^*a)|\le10/B.
+\]
+Indeed for each inner lag $l\le n_i$ substitute $v=t-l$ in the outer
+sum. The summand becomes $f(v)a(v+l)$ on an interval shifted by $l$;
+at most $2l$ entries differ. Replacing $\mathsf P_i^*a$ by $c_i$ now
+has error bounded by $\mathsf P_k|\mathsf P_i^*a-c_i|$, independently
+of $j_s$. The two charges are $200/B$ and $20D$. Interchange the index
+names in this negative sum. With $l$ uniform in $1,\ldots,n_i$ and
+$v=s-l$, the net coefficient on $Y_{j_s}(v)$ inside
+$\E_s a(s)h\sum_i\E_l$ is
+\begin{equation}\label{eq:discreteW}
+ W_i(s,v)=h\sum_{k>i}g_k(s)c_k(s)-g_i(s)h\sum_{k<i}c_k(v).
+\end{equation}
+The negative prefix is evaluated at $v$, not at $s$.
+
+\paragraph{Charge the aggregate before eliminating the column.}
+Average also over $t$ uniform on $I_i$, so $h\sum_i$ becomes an integral.
+The remaining payoff expression is
+$P(s,t)X_{j_s}(v)+W_i(s,v)Y_{j_s}(v)$. At each $s$ use the multiplier
+of Lemma~\ref{lem:price} for its band and $z_{j_s}$. Subtract $\lambda(s)$
+from $P(s,t)$ \emph{before} shifting any of these row coefficients.
+The amount to add back, inside the factor $a(s)$, is bounded by
+\[
+ \lambda(s)h\sum_i(\mathsf P_i X_{j_s})(s)
+ =\lambda(s)\bigl(\widetilde p(s)R_{j_s}-\gamma p_0R_{j_s}\bigr)
+ \le\lambda(s)(1-\alpha-\gamma r).
+\]
+Here~\eqref{eq:active} applies even on the initial cyclic prefix. At
+every lag the payoff pair satisfies~\eqref{eq:cut} with this same slope.
+Use~\eqref{eq:support} and then~\eqref{eq:bill} to absorb the add-back.
+Only $H_\kappa(P(s,t),W_i(s,v))$ remains. Neither $j_s$ nor $z_{j_s}$
+has been moved through a window.
+
+\paragraph{Shifting the remaining coefficients.}
+On the tail bound the support by $\delta(y(s))+\pos{W_i(s,v)}$.
+Keep the first term at $s$, producing $(m-1/2)a\delta(y)$ in
+\eqref{eq:G}. In the other terms move $g_kc_k$ for $k>i$ and $g_i$
+from $s$ to $v$. On the heads also move $P$ and $\kappa$. All moved
+quantities are constant on $(i+1)$-blocks, so a single boundary event
+of probability at most $1/B$ suffices. The supports lie in $[0,44]$:
+the row coefficient is at most four and the two column contributions
+are at most twenty each in magnitude. Charge $440/B$ even allowing
+twice this range times five.
+
+To replace~\eqref{eq:discreteW} by $W(v,t)$, the missing part of the
+cell in $V$, that in $gU$, and replacing $g_i$ by $g(t)$ cost at most
+$(20+20+160)h$ before weighting. The supports are 1-Lipschitz in the
+column coefficient, so charge $1000h$. The integrands now depend only
+on $v,t$. Apply the adjoint to the outside $a(s)$ and replace
+$\mathsf P_i^*a(v)$ by $c_i(v)$, charging $44D$.
+
+Including the prefix in~\eqref{eq:star}, the charges sum to at most
+\[
+ (5\cdot20+44)D+(60+100+20+100+200+440)/B+(200+100+1000)h .
+\]
+This is bounded by the stated budget. The estimates do not depend on
+the number of columns.
+\end{proof}
+
+\section{Reduction to three scalar means}\label{sec:scalar}
+
+The next bounds hold in expectation over cyclic time. They do not
+assume that the three means are independent or that the same bound is
+valid for each trajectory at each time.
+
+\subsection{Monotone functions of a mixture of projections}
+
+\begin{lemma}\label{lem:mix}
+Let $Q_1,\ldots,Q_n$ be nested block averages from finest to coarsest,
+$c_i=Q_i f$ for bounded $f$, and $y=\sum_i p_i c_i$ where $p_i>0$ and
+$\sum_i p_i=1$. For any bounded nondecreasing function $b$,
+\begin{equation}\label{eq:monotone}
+                      \E b(y)(f-y)\ge0.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Put $P_i'=\sum_{j\le i}p_j$ and $y_i=Q_i y$. Nesting gives $y_1=y$
+and $y_i-y_{i+1}=P_i'(c_i-c_{i+1})$. Consequently
+\[
+ f-y=(f-c_1)+\sum_{i<n}\frac{1-P_i'}{P_i'}(y_i-y_{i+1}).
+\]
+The first term has zero expectation against $b(y)$. The coefficients
+of the sum are nonnegative and nonincreasing, so summation by parts
+expresses the sum as a nonnegative combination of $y-y_j$. For each,
+\[
+ \E b(y)(y-y_j)=\E\bigl(b(y)-b(y_j)\bigr)(y-y_j)\ge0
+\]
+by conditional centering followed by pointwise monotonicity. No
+continuity assumption at a jump is needed.
+\end{proof}
+
+Apply the lemma to the tail indices with $p_i=S^{-1}\int_{I_i}w$.
+The table makes $-\delta(y)$ nondecreasing; taking $f=a$ yields
+$\E a\delta(y)\le\E y\delta(y)$. For every tail cell we also have
+$Q_i x=c_i$, since each head projection is finer. Put
+\[
+ J_T=\int_{1/2}^m w(c-y)^2,\qquad
+ \E y(x-y)=\sum_i p_i\E c_i^2-\E y^2=\E J_T/S,
+\]
+where the sum is over the tail and $\E xc_i=\E c_i^2$. The function
+$rSy-\psi(y)$ is nondecreasing, including across band boundaries. Using
+it in~\eqref{eq:monotone} with $f=x$ gives
+\begin{equation}\label{eq:tailprice}
+                \E\psi(y)(x-y)\le r\E J_T.
+\end{equation}
+Finally, conditioning on the first tail blocks sends both head means
+and every head $c_i$ to the same projection of $a$. In particular
+$\E\rho(y)(x_1-x_2)=0$ for any bounded choice of $\rho$.
+
+\subsection{The tail}
+
+Within the tail put $s'=\int_{1/2}^t w=1/(4(1-t))-1/2$ and
+$v'=\int_{1/2}^t wc$. Then $w(t)=(1+2s')^2$, $v'\le Ls'$ and
+$w(t)\int_{1/2}^t c\ge v'$. Since the head prefix has integral $x/2$,
+\[
+ W\le Sy-x/2-2v'-2xs'\le Sy-x/2-2(1+qx)v'.
+\]
+Using $c\,dt=dv'/w\le dv'$ on the tail and extending the positive
+triangle to $v'\ge0$ gives
+\[
+       \int_{1/2}^m c\pos{W}\,dt\le\frac{\pos{Sy-x/2}^2}{4(1+qx)}.
+\]
+Now $\int_{1/2}^m wc^2=Sy^2+J_T$. Combining this identity with
+\eqref{eq:tailprice} and the other expectation comparisons bounds the
+tail part of $\E\cG$ by $\E\cT$, where
+\begin{equation}\label{eq:tail}
+\begin{aligned}
+ \cT={}&(m-1/2)\delta(y)y-Sy(d+ry)+\frac{\pos{Sy-x/2}^2}{4(1+qx)}\\
+       &-\psi(y)(x-y)-\rho(y)(x_1-x_2).
+\end{aligned}
+\end{equation}
+
+\subsection{Each fast interval}
+
+Work on a single head of length $b_*=1/4$ with local coordinate $l$,
+mean $u\in\{x_1,x_2\}$ for that head, and parameters $F,A_0$ from
+\eqref{eq:gates}. Write $o,e$ for the two endpoint values of $W/F$
+using this head's weight on \emph{both} sides. They are
+\begin{equation}\label{eq:origins}
+ o_1=\frac{F_1x_1/4+F_2x_2/4+Sy}{F_1},\qquad
+ o_2=\frac{x_2-x_1}{4}+\frac{Sy}{F_2},\qquad e_i=o_i-x_i/2.
+\end{equation}
+In particular, the prefix in $o_2$ is multiplied by $F_2$, not $F_1$,
+before division. The raw coefficient is $A/F=A_0/F-2l$. Set
+\[
+ D_1=W/F-\sigma A/F,\qquad p'=o-\sigma A_0/F,\qquad
+ v'=e-\sigma(A_0/F-1/2).
+\]
+Let $D_{\rm ch}$ be the chord between $p'$ and $v'$ and denote by
+$J(p',v')$ the integral of its positive part. Its explicit formula is
+\begin{equation}\label{eq:hinge}
+ J(p',v')=\begin{cases}
+ (p'+v')/8 & \min\{p',v'\}\ge0,\\
+ 0 & \max\{p',v'\}\le0,\\
+ \max\{p',v'\}^2/(8|p'-v'|)&\text{otherwise}.
+ \end{cases}
+\end{equation}
+
+In the last hinge of $H_\kappa$ replace $P$ by $A$. This increases or
+preserves the bound even where $A<0$. On the current interval,
+$(W/F)'=-2c$ and $D_1'=2(\sigma-c)$ almost everywhere. Integrating
+the derivatives of squared positive parts gives
+\begin{align*}
+ \int c\pos{W/F}&=(\pos{o}^2-\pos{e}^2)/4,\\
+ \int c\pos{D_1}&=\sigma\int\pos{D_1}+(\pos{p'}^2-\pos{v'}^2)/4.
+\end{align*}
+Here and until the end of this subsection, unmarked integrals are on
+the current head. Write $\xi=c-u$ and
+$G(l)=\int_l^{b_*}\mathbf 1_{\{D_1(s)>0\}}\,ds$. Since
+$D_1-D_{\rm ch}=-2\int_0^l\xi$, integrating on the actual positivity
+set of $D_1$ and exchanging integrals gives
+\[
+                 \int\pos{D_1}\le J(p',v')-2\int\xi G .
+\]
+
+In expectation against $qF$ we may replace $G$ by
+$P_0=G-(b_*-l)/2$ and then subtract its mean $\overline P_0$.
+The first subtraction uses $\E F(y)(c(t)-u)=0$ for every head cell by
+conditioning on the first tail blocks. The second uses $\int\xi=0$
+pointwise. The same conditioning gives $\E\int cP=\E u\int P$, because
+$P(t)$ depends on time only through $y$. These steps would not hold
+for an arbitrary function of a fast mean.
+
+The absolute derivative of $P_0$ is $1/2$ almost everywhere. Thus
+\[
+ \int(P_0-\overline P_0)^2
+ =\frac1{2b_*}\iint (P_0(l)-P_0(s))^2\,dl\,ds
+ \le\frac{b_*^3}{48}=\frac1{3072}.
+\]
+As $\kappa\sigma=q$ and $\int c^2=u^2/4+\int\xi^2$, completing the
+square yields
+\[
+ -2qF\int\xi(P_0-\overline P_0)-rF\int\xi^2\le Fq^2/(3072r).
+\]
+The variance cost is incurred separately on each quarter. Its cubic
+dependence on length means that, at equal weights, the two costs together
+are one quarter of the corresponding half-interval cost. Collecting
+terms, the expected head contribution is at most $\E\cB$, where
+\begin{equation}\label{eq:head}
+\begin{aligned}
+ \cB={}&u\frac{\pos{A_0}^2-\pos{A_0-F/2}^2}{4F}-\frac{Fu(d+ru)}4\\
+ &+\frac F4\left\{(1-\kappa)(\pos{o}^2-\pos{e}^2)
+                  +\kappa(\pos{p'}^2-\pos{v'}^2)\right\}
+   +F\left\{qJ(p',v')+\frac{q^2}{3072r}\right\}.
+\end{aligned}
+\end{equation}
+We have proved the reduction
+\begin{equation}\label{eq:majorant}
+       \E\cG\le\E\cH(x_1,x_2,y),\qquad
+       \cH=\cT+\cB_1+\cB_2 .
+\end{equation}
+
+\section{An exact cover of the continuous domain}\label{sec:cover}
+
+Table~\ref{tab:bands} specifies all data needed to reproduce the proof.
+For a row $(t_*,f_*,d_*,k_*,p_*,\rho_*)$ its upper endpoint is $t_*/1000$
+unless $t_*=0$, which denotes $L$. The first lower endpoint is $q$;
+thereafter use the preceding upper endpoint. Decode
+\begin{align*}
+ F_1&=(f_*+d_*)/1000, & F_2&=(f_*-d_*)/1000, & \kappa&=k_*/10000,\\
+ \psi(y)&=p_*/10000+\omega y, & \rho(y)&=\rho_*/10000, &
+ \omega&=\begin{cases}9/100&\text{rows 1--5},\\0&\text{otherwise}.
+ \end{cases}
+\end{align*}
+The checks include $q<\kappa<1$, the range of the gates, $0\le\omega\le rS$,
+and the absence of upward jumps in both $\psi$ and $\delta$. They prove
+the monotonicities used in Section~\ref{sec:scalar}.
+
+\begin{table}[tbp]
+\centering\small
+\setlength{\belowcaptionskip}{7pt}
+\setlength{\tabcolsep}{7.5pt}
+\caption{Rational band data and numbers of accepted dual intervals and
+scalar boxes. The last column gives the maximum box depth in the band.}
+\label{tab:bands}
+\begin{tabular}{@{}rrrrrrrrrr@{}}
+\toprule
+Band & $t_*$ & $f_*$ & $d_*$ & $k_*$ & $p_*$ & $\rho_*$ & Dual & Boxes & Depth\\
+\midrule
+1&280&760&$-200$&5375&700&260&203&64&14\\
+2&345&810&$-175$&5010&700&315&112&57&12\\
+3&415&860&$-160$&4513&700&367&93&53&11\\
+4&500&900&$-150$&4080&700&409&39&61&11\\
+5&605&955&$-125$&3626&700&471&39&57&12\\
+6&745&1000&0&3254&1100&625&32&45&9\\
+7&860&1000&0&3254&1100&540&32&49&8\\
+8&940&1060&50&3201&1090&537&31&50&8\\
+9&995&1110&70&3184&1090&564&34&66&9\\
+10&1040&1160&88&3170&1087&596&35&90&10\\
+11&1075&1206&104&3159&1064&619&46&104&11\\
+12&1103&1240&115&3151&1057&637&42&125&12\\
+13&1125&1270&123&3147&1052&655&46&156&14\\
+14&1143&1293&130&3143&1047&667&49&190&15\\
+15&1155&1311&137&3138&1040&678&46&192&15\\
+16&1165&1325&140&3137&1039&684&49&197&15\\
+17&1175&1338&146&3133&1029&691&49&194&15\\
+18&1185&1350&150&3130&1024&697&43&183&14\\
+19&1195&1365&155&3128&1018&711&49&163&14\\
+20&1208&1380&160&3125&1011&719&47&157&13\\
+21&1225&1404&170&3119&992&734&47&139&12\\
+22&1248&1436&180&3114&975&753&47&129&12\\
+23&1280&1475&195&3105&956&765&35&119&12\\
+24&1335&1540&218&3093&918&797&33&100&11\\
+25&1435&1700&270&3073&808&880&33&81&10\\
+26&1600&1940&360&3040&540&970&27&52&8\\
+27&1900&2050&390&3034&350&927&23&31&6\\
+28&0&2100&400&3034&100&786&26&37&7\\
+\midrule
+\multicolumn{7}{l}{Total leaves and maximum depth}&1,387&2,941&15\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{lemma}[Box bound]\label{lem:box}
+Fix a closed band for $y$ and let $x_1,x_2$ range independently over
+$[q,L]$. For any axis-aligned box in this domain with side lengths
+$s_1,s_2,s_3$,
+\begin{equation}\label{eq:box}
+ \max_{\rm box}\cH\le\max_{\rm corners}\cH+
+                  \frac18\sum_{i=1}^3 \Lambda_i s_i^2,
+\end{equation}
+where
+\begin{align*}
+ \Lambda_1&=rF_1/2+(F_1+F_2)/32,\\
+ \Lambda_2&=rF_2/2+(F_2^2/F_1+F_2)/32,\\
+ \Lambda_3&=2rS+(S^2/2)(1/F_1+1/F_2).
+\end{align*}
+\end{lemma}
+\begin{proof}
+Adding $(\Lambda_1 x_1^2+\Lambda_2 x_2^2+\Lambda_3 y^2)/2$ makes $\cH$ separately
+convex. Indeed, positive squares of positive parts of affine forms are
+convex, as is $J$ by its integral representation. The tail ratio is the
+perspective of a squared positive part, with positive denominator. The
+term $-\psi(y)(x-y)$ is affine in each head and convex in $y$. For a
+coordinate derivative $\partial$, the negative endpoint squares on one
+head cost at most $(F/2)(\partial e)^2$ in curvature, since $e,v'$ have
+the same slopes and the two weights sum to one. Their slope vectors are
+\[
+   (-1/4,F_2/(4F_1),S/F_1)\quad\text{and}\quad(-1/4,-1/4,S/F_2).
+\]
+Squared hinges have matching first derivatives at their switches.
+Including the negative quadratics in $u$ and $y$ gives the displayed
+constants. For a single coordinate, the excess of the chord of
+$\Lambda_i t^2/2$ over its value is at most $\Lambda_i s_i^2/8$. Interpolating in
+the three coordinates successively proves~\eqref{eq:box}.
+\end{proof}
+
+\paragraph{Exact arithmetic.}
+For each closed band start with its product with $[q,L]^2$ in the two
+head coordinates. Evaluate~\eqref{eq:tail} and~\eqref{eq:head} at all
+eight corners. Accept a box only if the right side of~\eqref{eq:box} is
+at most $-1/50000$. Otherwise bisect the side with largest $\Lambda_i s_i^2$
+(first in a tie) and require both closed children. An unproved corner
+or exhaustion of a depth limit fails the check; neither counts as a
+leaf. Both this subdivision and the slope subdivision in
+Lemma~\ref{lem:price} cover a parent by the union of its two children,
+including their common boundary.
+
+The standalone program \texttt{verify.py} uses integer fractions throughout.
+The functions \texttt{area}, \texttt{minimax} and \texttt{cap\_cover} check
+\eqref{eq:quadratic}; \texttt{envelope}, \texttt{curvature} and
+\texttt{box\_cover} check~\eqref{eq:box}. The 28 runs give the counts in
+Table~\ref{tab:bands}, hence $\cH\le-1/50000$ on the full domain. The
+arithmetic check is reproducible with \texttt{python3 -B verify.py} or
+\texttt{python3 -B -O verify.py}. It certifies the finite inequalities,
+not the preceding analytic arguments.
+
+\begin{proof}[Proof of Proposition~\ref{prop:trace}]
+By~\eqref{eq:majorant} the cover forces $\E\cG\le-1/50000$. But the
+window budget checked by \texttt{reserves} is
+\[
+ 200D+2000/B+3000h
+   =\frac{210013223223883244581}{1048576000000000000000000000}
+   <\frac1{50000}.
+\]
+Lemma~\ref{lem:weighted} gives a strict contradiction.
+\end{proof}
+
+\section{Oracle and bit complexity}\label{sec:bits}
+
+An exact polynomial-time rational LP algorithm suffices
+\cite{khachiyan,schrijver}. We give a second implementation to make
+explicit that no polynomial bound on uncapped simplex pivots is assumed.
+
+\subsection{A rational matrix-game oracle}
+
+\paragraph{Capped exact solve.}
+For an $H\times W$ matrix $D$, shift by two and clear denominators
+to obtain a positive integer matrix $A$. Use the packing LP
+\[
+  \max\{\mathbf 1^\top z:Az\le\mathbf 1,\ z\ge0\}.
+\]
+Normalizing a primal and dual optimum by their common positive value
+gives the minimizing and maximizing distributions, respectively: the
+two inequalities bound the game value of $A$ on opposite sides by the
+same reciprocal. The affine transformation back to $D$ preserves these
+distributions.
+
+Start with slacks. Enter by most negative reduced cost for at most
+$4(H+W)$ pivots, then by first negative cost. Break entering ties by
+index and leaving ties in the minimum-ratio test by basic index, then
+row. Stop this method after $32(H+W)^2$ pivots if it has not finished.
+The integer tableau stores the ordinary one multiplied by the current
+basis determinant $d_B$, initially one. For stored pivot $p>0$, the
+new multiplier is $d_B(p/d_B)=p$ by replacement of the leaving basis
+column. The pivot row stays unchanged in stored units. For a nonpivot
+row $v$ with entering entry $v_j$ and stored pivot row $u$, use
+$(pv-v_j u)/d_B$. The adjugate formula makes the division exact,
+including right-hand sides and the objective row. On success the solver
+requires equality of the two unshifted saddle bounds.
+
+\paragraph{Guaranteed fallback.}
+If the pivot cap is reached in the full algorithm, set
+\[
+ P_*=64\cdot10^6,\quad N_0=P_*^2\operatorname{bitlength}(H),\quad
+ \xi=1/P_* .
+\]
+Start all row weights at one. In round $t$ use their normalized
+distribution $p_t$, choose a minimizing column $j_t$ (first in a tie),
+and multiply weight $i$ by $1+\xi f_{it}$, where
+$f_{it}=(D_{i j_t}+1)/2\in[0,1]$. Return the average of the pre-update
+distributions and the empirical distribution of columns. The log total
+weight is at most $\log H+\xi\sum_t p_t f_t$ and at least the log of
+any individual weight, which is at least
+$\xi\sum_t f_{it}-N_0\xi^2$ by $\log(1+z)\ge z-z^2$ for $z\ge0$.
+Hence the average gain advantage of a best fixed row in $f$ is at most
+\[
+             \frac{\log H}{\xi N_0}+\xi\le 2/P_*.
+\]
+The average of the played column minima is at most the minimum against
+the average row. Scaling back to $D$, the saddle gap is at most
+$4/P_*\le\Delta/8$, as required by~\eqref{eq:oracle}. The implementation
+checks the rational gap. This fallback alone uses at least
+$4.096\cdot10^{15}$ rounds.
+
+\subsection{Size of intermediate and returned numbers}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Correctness follows from the return rules, Proposition~\ref{prop:trace}
+and the direct prediction bound of Section~\ref{sec:trace}. To account
+for time, let $N$ be the binary encoding length of the explicit game,
+including the numerators and positive denominators. This is not the
+character count of a decimal encoding with compressed exponents. We have
+$n_Rn_C=O(N)$. Each matrix game has $O(N)$ entries, with at most twice
+the original number of actions on one side. Its entries use only the
+game data and rational distributions of polynomial bit length.
+
+Indeed, at a primary call the fixed strategy is on the prescribed grid.
+Clearing denominators uses at most the sum of their bit lengths, and
+Hadamard's determinant bound gives polynomial bit length for the basis
+minors and intermediate products. The pivot cap is polynomial. At fixed
+accuracy the fallback uses $O(1+\log H)$ rounds. Each weight's bit
+length grows at most linearly in the number of rounds times the scaled
+entry length. Products of the denominators in the normalization and
+averaging steps still have polynomial bit length. The optional probes
+described next have bounded arithmetic and oracle depth within a primary
+step; their unrounded outputs do not enter later steps.
+
+Only rounded responses persist in the direct history. Prefix sums have
+denominator $10^8$ times the oriented row count and numerators with
+$O(\log T+\log N)$ bits. One common denominator for all windows is the
+product of this grid denominator, $B^K$ and the denominator of $h$.
+Its bit length is $O(K\log B+\log N)$. Thus no chain of previous LP
+determinants enters a new call. There are at most $T$ primary calls and
+one transposed sweep through the columns. Even storing every prefix sum,
+the direct phase costs at most $T$ times a polynomial in $N,K,\log T$
+of degree independent of $T$. Both $T$ and $K$ are absolute constants.
+
+The grid gives the denominator claim and a total of
+$O((n_R+n_C)(1+\log N))$ bits for the \emph{strategy pair}. This compact
+bound does not apply to the optional strings reporting exact regrets,
+which also depend on the payoff denominators. Evaluating the regrets is
+polynomial in $N$. Finally,~\eqref{eq:return} gives the asserted additive
+guarantee with no extra tolerance.
+\end{proof}
+
+\section{Sparse execution and a negative control}\label{sec:sparse}
+
+The program \texttt{solve\_nash.py} tries additional returns and a sparse
+prefix before the direct algorithm. These are not needed for the theorem.
+Only \verb|--full| enables both the fallback oracle and the full direct
+restart. The default wrapper stops without an answer if any pivot budget
+is exhausted or if 64 primary calls have failed. This limit does not
+count security tests, probes or transposed tests. A bounded exit is
+reported as \texttt{inconclusive}, not as an equilibrium.
+
+\subsection{Optional returns}
+
+Warmup tries the uniform pair, scans pure pairs using both full best-reply
+values, and tries up to eight simultaneous empirical best-response
+updates starting at uniform. Each update averages the replies seen so
+far, computing both new replies before updating either strategy. Nonpure
+attempts use Lemma~\ref{lem:kite} at $r_+$. No learning guarantee is used.
+
+At a failed primary call let $p$ be the rounded query, $u,\nu$ the
+unrounded dual response and primal strategy, $w$ a row best reply to
+$\nu$, $z$ a column best reply to $u$, and $w'$ a row best reply to $z$.
+Use first-index ties. Writing $[f,g]_t=(1-t)f+tg$, the probes test
+\[
+    [p,u]_{1/4},\quad [p,w]_{1/2},\quad [[p,u]_{2/3},w']_{1/4},
+    \quad u,
+\]
+then test $[\nu,z]_{1/3},[\nu,z]_{3/4}$ in the transposed game. These
+mixed strategies are not rounded; every probe uses the full fixed-strategy
+test. Repeated probes may be omitted. Neither success nor failure of a
+probe is required for the separation argument.
+
+\subsection{Suffix masses and certified skips}
+
+A completed run stores a rounded response and an exponent $j\in[0,K]$
+representing $B^j$ copies of that response. Allow at most $J=10000$
+completed runs. The exact mass of the last $n$ entries in~\eqref{eq:trace}
+is
+\[
+                 F(n)=h\sum_{i=1}^K\min\{1,n/B^i\}.
+\]
+Consider suffixes of whole runs, possibly ending with a tentative run of
+age $l>0$. Its exponent is $\min\{K,\lfloor\log_B l\rfloor\}$. Predict
+the suffix mass by $he$, where $e$ is the largest exponent of the runs
+it contains; assign zero to an empty suffix. Differences of successive
+predicted suffix masses weight the individual responses, with the
+remainder assigned to the anchor.
+
+\begin{lemma}[Suffix error]\label{lem:suffix}
+The predicted query differs from the ideal one by total variation at
+most $2(J+1)h$.
+\end{lemma}
+\begin{proof}
+For a nonempty suffix with $e<K$, at most $J$ completed runs each have
+length at most $B^e$. There is at most one tentative run, and its length
+is strictly less than $B^{e+1}$, not necessarily at most $B^e$. Some run
+has length at least $B^e$. Thus
+\[
+                   B^e\le n<(B+J)B^e .
+\]
+The first $e$ scales saturate. Bound the first extra scale by one and
+sum the remaining geometric series:
+\begin{equation}\label{eq:suffix}
+ 0\le F(n)/h-e
+ \le 1+\sum_{i=e+2}^{\infty}\frac{(B+J)B^e}{B^i}
+ =1+\frac{B+J}{B(B-1)}<2.
+\end{equation}
+The strict inequality uses $B+J<B(B-1)$. The argument includes $e=0$
+and the case without a tentative run. An empty suffix is exact. If
+$e=K$, then $n\ge B^K$ and every scale saturates, also giving equality
+of predicted and actual mass.
+
+List the responses newest first as $v_1,\ldots,v_b$ and put $v_{b+1}=p_0$.
+Let $E_i$ be the cumulative mass error for the $i$ newest runs. Subtracting
+the two mixtures and summing by parts gives
+$\sum_{i=1}^b E_i(v_i-v_{i+1})$. Each adjacent pair has total variation
+distance at most one. Since $b\le J+1$ and $|E_i|\le2h$, the stated
+bound follows, including equal adjacent exponents.
+\end{proof}
+
+\paragraph{Finding a safe run.}
+After a primary failure, round the witness response. For the tentative
+run let its exponent vary continuously from zero to $K$. Each suffix
+exponent is a maximum of that parameter and fixed old exponents. The
+predicted query is therefore piecewise affine with knots only at old
+exponents and the two endpoints. At zero it is the current prediction.
+Freeze the maximizing column from the rounded primary query in
+\eqref{eq:dual}. For each column the normalized left side minus
+$r+\Delta/4$ is then affine on each piece and starts nonnegative.
+
+Scan knots until the first negative margin. On that piece take the
+floor of the earliest zero crossing among margins negative at the right
+endpoint. In detail, for endpoints $l_0,l_1$ and margin values
+$v_0\ge0>v_1$, the candidate is
+$l_0+\lfloor(l_1-l_0)v_0/(v_0-v_1)\rfloor$. Take the smallest candidate
+$j$ and append $B^j$ copies. For each integer age $0\le l<B^j$, the
+actual tentative level is in the certified prefix (use zero at age zero).
+By Lemma~\ref{lem:suffix} the normalized separation cost is at most
+\[
+            4(J+1)h=8.0008\cdot10^{-20}<\Delta/4.
+\]
+Thus~\eqref{eq:fail} holds strictly throughout the run. This argument
+does not presume that the frozen column remains a maximizer.
+
+If there were no crossing, the same witness could be repeated to time
+$T$: all tentative ages beyond $B^K$ saturate. This would contradict
+Proposition~\ref{prop:trace}. The sparse prefix itself has length at most
+$JB^K<T$ and uses only $O(\log K)$ bits per exponent. After $J$ runs
+restart the direct algorithm at the same anchor with \emph{empty}
+history. The transposed cuts are game properties and need not be tested
+again. No sparse history is used as a direct prefix sum. This adds only
+a fixed number of polynomial-cost calls to the time bound.
+
+\subsection{Why a restart can be necessary}\label{sec:cycle}
+
+Consider five columns numbered $0$ through $4$, a first row $*$ and
+five further rows $i=0,\ldots,4$. Using five-dimensional unit vectors,
+specify the payoff \emph{rows} by
+\begin{equation}\label{eq:cycle}
+ (R_*,C_*)=((1/5,1/5,1/5,1/5,1/5),e_0),\qquad
+ (R_i,C_i)=(e_{(i+1)\bmod 5},e_i).
+\end{equation}
+Both security values are $1/5$ by the uniform strategies on the five
+cyclic actions and the corresponding upper bounds. With the stated tie
+rules there is no swap and the solver selects the pure first row as
+anchor. Warmup returns with regrets $(0,2/15)$ before a primary call.
+With warmup disabled, probes give $(1/10,1/10)$ after one primary call.
+With both disabled the sparse predictor cycles.
+
+\paragraph{Finite witness.}
+Read the history newest first and retain the strictly increasing record
+exponents above zero with their rounded responses. Also retain the set
+of \emph{all} old exponents because the scan tests even redundant knots.
+Nonrecords never change any suffix maximum at any tentative level. This
+state determines the query, the deterministic oracle result, the frozen
+column, all scanned margins and the next jump. To update, prepend the
+new record if positive, discard older records no higher than it and add
+the exponent to the set. The once-only transposed screen has already
+failed. Apart from the stopping counter this is a deterministic recurrence.
+
+The script \texttt{check\_delay.py} replays 71 failures that actually
+reach the skip routine. The states after 63 and 67 failures agree, as
+do the following three pairs, including the witnesses and jumps. The
+bounded wrapper is inconclusive at 64 calls. The four repeating
+exponents, in order, are
+\[
+\begin{array}{rr}
+137561444591091893218802,&31096843952995783036963,\\
+75037956997447667414346,&137561430335782251970546.
+\end{array}
+\]
+No pivot cutoff occurs. Full execution without warmup or probes must
+therefore reach the 10,000-run guard. This is a cycle of the predictor,
+not a periodicity assertion about ideal histories.
+
+\paragraph{Direct delay.}
+After the restart, for every $s<B^{10^{14}}$ fewer than $10^{14}$
+complete windows enter the direct prediction. Total nonanchor mass is
+below $10^{14}h=2\cdot10^{-10}<1/(2\cdot6\cdot10^8)$. In grid units
+the first row has mass greater than the denominator minus one half,
+and all other rows together have mass below one half. Largest-remainder
+rounding returns the pure anchor, whose test already failed. This proves
+at least $B^{10^{14}}=2^{4.4\cdot10^{15}}$ failed direct calls without
+executing them. The lower bound concerns the flags
+\verb|--full --no-warmup --no-probes| on this fixed game, not growth
+in the input length. It is not a lower bound for the default settings.
+
+In contrast, take $R=((c,c),(1,0))$, $C=((1,0),(0,1))$ with
+$c=8907/17500$. With both optional accelerators off the sparse search
+returns on primary call 21. With probes alone it returns after one call;
+warmup succeeds without a primary call. Speed on this two-by-two example
+does not rule out the delay in~\eqref{eq:cycle}.
+
+\clearpage
+\section{A limitation of the active-column relaxation}\label{sec:limit}
+
+Can one reach $0.19$ just by changing the fixed anchor mass or the
+nonnegative scale weights? Consider a relaxation retaining only a single
+active column, a constant slope $a$, the transposed cuts and anchor payoff
+$r$. In this section only, let $r=19/100$, $q=r/(1-r)$, let $\gamma$
+vary, and put $m=1-\gamma$. For payoff profiles $X,Y$ on $[0,m]$ and
+any integrable $g\ge0$, take the untruncated coefficients
+\[
+ A(t)=(1-t)g(t)-\int_0^t g,\qquad
+ W(t)=a\left(\int_t^m g-tg(t)\right).
+\]
+After division by the common outside factor $a$, exchanging integrals
+rewrites $\int_0^m(AX+WY-r(1+a+\gamma)g)$ as $\int_0^m g(t)D(t)\,dt$,
+where
+\[
+ D(t)=(1-t)X(t)-\int_t^m X
+       +a\left(\int_0^t Y-tY(t)\right)-r(1+a+\gamma).
+\]
+Use $(X_h,Y_h)$ up to $s=\min\{c,m\}$ and $(X_t,0)$ thereafter:
+\begin{center}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Anchor range & $a$ & $z$ & $c$ & $X_h$ & $Y_h$ & $X_t$\\
+\midrule
+$[0,7/25]$ & $1$ & $17/4$ & $0.4334$ & $0.765$ & $1$ & $0$\\
+$[7/25,1]$ & $19/81$ & $2$ & $0.47$ & $0.955$ & $0.5$ & $0.85$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each profile satisfies~\eqref{eq:cut} and
+$\gamma r+\int_0^m X\le1-\alpha$, with $a,z\in[q,1/q]$. Before the
+common subtraction the two values in $D$ are
+$(1-s)X_h-(m-s)X_t$ and $\gamma X_t+asY_h$. These and the aggregate
+cut are piecewise affine in $\gamma$ with a possible break at $1-c$.
+The routine \texttt{obstruction} checks the endpoints and the break,
+using exact decimals and omitting absent pieces. It gives
+$D\ge1/5000$ almost everywhere; at $\gamma=1$ the interval is empty.
+Hence no nonnegative weighting can force a strictly negative integral
+for all profiles in this relaxation at $0.19$. This does not exhibit a
+game attaining that regret. In particular, the relaxation discards the
+common challenger distribution $v_j$ and constraints involving other
+columns. Keeping those constraints is one way to seek a stronger bound.
+
+\section*{Author contributions and disclosure}
+Peiwei Wu and Qian Peng conceived the research program, shaped the mathematical framework and proof strategy, and take responsibility for the content of the paper. An AI assistant (Antigravity) contributed to proof exploration, verification scripting, and manuscript drafting.
+
+\clearpage
+\begingroup
+\small
+\begin{thebibliography}{99}
+\raggedright
+\setlength{\itemsep}{5pt}
+
+\bibitem{tight}
+Z. Chen, X. Deng, W. Huang, H. Li, and Y. Li.
+On tightness of Tsaknakis--Spirakis descent methods for approximate Nash
+equilibria. \emph{Information and Computation}, 293:105046, 2023.
+\doi{10.1016/j.ic.2023.105046}. See also \arxiv{2107.01471}.
+
+\bibitem{cdt}
+X. Chen, X. Deng, and S.-H. Teng.
+Settling the complexity of computing two-player Nash equilibria.
+\emph{Journal of the ACM}, 56(3), article 14, 2009.
+\doi{10.1145/1516512.1516516}.
+
+\bibitem{cogentic}
+Cogentic. An exact polynomial-time algorithm for $1/5$-approximate Nash
+equilibria in bimatrix games. Google Research manuscript, November 25,
+2026. \href{https://github.com/google-research/google-research/blob/49cfe083b61d9b72a1676c65afcb4f5ce6a90c86/cogentic_research_papers/bimatrix_nash_equilibrium/paper.pdf}{Repository commit \texttt{49cfe083b61d}}, Theorem 1.1, Lemma 2.3 and Sections 2--5.
+
+\bibitem{dfm}
+A. Deligkas, M. Fasoulakis, and E. Markakis.
+A polynomial-time algorithm for $1/3$-approximate Nash equilibria in
+bimatrix games. \emph{ACM Transactions on Algorithms}, 19(4), 2023.
+\doi{10.1145/3606697}. Preprint: \arxiv{2204.11525}, 2022, Theorem 2.
+
+\bibitem{wsne}
+A. Deligkas, M. Fasoulakis, and E. Markakis.
+A polynomial-time algorithm for $1/2$-well-supported Nash equilibria in
+bimatrix games. \emph{SODA}, pp. 3777--3787, 2023.
+\doi{10.1137/1.9781611977554.ch146}.
+\emph{SIAM Journal on Computing}, 52(5):1083--1096, 2023.
+\doi{10.1137/23M1549237}.
+
+\bibitem{dfhm}
+A. Deligkas, J. Fearnley, A. Hollender, and T. Melissourgos.
+Tight inapproximability for graphical games.
+\emph{Proceedings of the AAAI Conference on Artificial Intelligence},
+37(5):5600--5607, 2023. \doi{10.1609/aaai.v37i5.25695}.
+Preprint: \arxiv{2209.15151}, 2022.
+
+\bibitem{eriksson}
+L. Eriksson. Constructive Lean 4 formalization and exact-rational
+certificates for polynomial-time $1/5$-approximate Nash equilibria.
+Zenodo record created November 29, 2026. \zen{24645669}.
+
+\bibitem{ggh}
+A. Ghosh, P. W. Goldberg, and A. Hollender.
+The complexity of computing a unique Nash equilibrium.
+Preprint, December 8, 2026. \arxiv{2612.13114}.
+
+\bibitem{gthird}
+D. Gondauri. A deterministic polynomial-time approximation below one
+third for bimatrix games. Preprint, October 1, 2026. \zen{23077766}.
+
+\bibitem{g309}
+D. Gondauri. A deterministic $(0.3092+\delta)$-approximation algorithm
+for bimatrix games: a refined guarantee of $0.30919+\delta$.
+Preprint, October 12, 2026. \zen{23311158}.
+
+\bibitem{g299}
+D. Gondauri. Breaking the $0.30$ threshold: a deterministic
+$0.29995$-approximation algorithm for bimatrix Nash equilibria.
+Preprint, November 17, 2026. \zen{24309681}.
+
+\bibitem{g298}
+D. Gondauri. Approximating bimatrix Nash equilibria: a polynomial-time
+bound below $0.2985$ and two guarantees at $0.28$.
+Preprint, November 19, 2026. \zen{24377781}.
+
+\bibitem{g198}
+D. Gondauri. Approximating bimatrix Nash equilibria: a sub-one-fifth
+framework for general bimatrix games---the $0.1984$ certificate.
+Working paper, November 28, 2026.
+\href{https://hdl.handle.net/10419/345088}{EconStor 10419/345088};
+\zen{24614867}. See Sections 3.10, 4.1, 5.2 and 6.
+
+\bibitem{g125}
+D. Gondauri. Approximating bimatrix Nash equilibria: two-sided
+concentration and spectral safe-domain search.
+Preprint, November 28, 2026. \zen{24625807}.
+
+\bibitem{g166}
+D. Gondauri. Approximating bimatrix Nash equilibria: a one-sixth
+framework for structured bimatrix games---the $1/6$ guarantee.
+Preprint, November 28, 2026. \zen{24633661}.
+
+\bibitem{kadlec}
+R. Kadlec. Exact continuous-$L^1$ Volterra minimax barriers for
+constant-$c$ single-filter relaxations of $1/5$-approximate Nash
+equilibria. Preprint, December 9, 2026. Hexagon 2612.01015;
+\zen{25022180}.
+
+\bibitem{khachiyan}
+L. G. Khachiyan. A polynomial algorithm in linear programming.
+\emph{Soviet Mathematics Doklady}, 20:191--194, 1979.
+
+\bibitem{li}
+D. Li and H. Li. A simple algorithm breaking the $1/3$ barrier for
+approximate Nash equilibria in bimatrix games.
+Preprint, October 4, 2026. \arxiv{2610.05317}.
+
+\bibitem{rubinstein}
+A. Rubinstein. Settling the complexity of computing approximate two-player Nash
+equilibria. \emph{Proceedings of the 57th IEEE Symposium on Foundations
+of Computer Science}, pp. 258--265, 2016. \doi{10.1109/FOCS.2016.35}.
+See also \arxiv{1606.04550}.
+
+\bibitem{schrijver}
+A. Schrijver. \emph{Theory of Linear and Integer Programming}.
+Wiley, 1986.
+
+\bibitem{sjf}
+A. Soleymani, P. Jaillet, and G. Farina. Breaking the $1/3$ barrier for
+approximate Nash equilibria in symmetric bimatrix games.
+Preprint, October 2026. \arxiv{2610.25524}.
+
+\bibitem{ts}
+H. Tsaknakis and P. G. Spirakis. An optimization approach for approximate
+Nash equilibria. \emph{Internet Mathematics}, 5(4):365--382, 2008.
+\doi{10.1080/15427951.2008.10129172}.
+
+\bibitem{qwang}
+Q. Wang. Polynomial-time continuous updates for global Nash convergence
+in finite games. Preprint, December 1, 2026. \arxiv{2612.00811}.
+
+\bibitem{ywang}
+Y. Wang. Exact tightness of the repair-LP template for symmetric
+approximate Nash equilibria. Preprint, December 7, 2026. \zen{24934658}.
+
+\end{thebibliography}
+\endgroup
+\end{document}
